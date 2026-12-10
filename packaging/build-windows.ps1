@@ -4,12 +4,12 @@ python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Las pruebas fallaron." }
 python -m pip install "pyinstaller>=6,<7"
 if ($LASTEXITCODE -ne 0) { throw "No se pudo instalar PyInstaller." }
-python -m PyInstaller --clean --noconfirm --onefile --windowed --name AudREd --version-file packaging/windows-version.txt run.py
+python -m PyInstaller --clean --noconfirm --onefile --windowed --name AudREd --version-file packaging/windows-version.txt --icon assets/audred.ico --add-data 'assets/audred.ico:assets' run.py
 if ($LASTEXITCODE -ne 0) { throw "No se pudo compilar AudREd." }
 $exe = Join-Path $PWD "dist\AudREd.exe"
 if (-not (Test-Path $exe)) { throw "No se genero el ejecutable." }
 $info = (Get-Item $exe).VersionInfo
-if ($info.CompanyName -ne "Nah086" -or $info.ProductVersion -ne "1.0.0") { throw "No se incorporaron los metadatos del autor." }
+if ($info.CompanyName -ne "Nah086" -or $info.ProductVersion -ne "1.0.1") { throw "No se incorporaron los metadatos del autor." }
 $reportDir = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
 $report = Join-Path $reportDir "audred-selftest.txt"
 $process = Start-Process -FilePath $exe -ArgumentList "--self-test --report `"$report`"" -PassThru -Wait

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import queue
+import sys
 import threading
 import time
 import tkinter as tk
@@ -14,12 +15,16 @@ from tkinter import filedialog, messagebox, ttk
 
 from . import __author__, __version__, core
 
-BG, SIDE, PANEL, CARD = "#0e1726", "#0a111d", "#162236", "#1d2d43"
-TEXT, MUTED, LINE = "#edf3ff", "#9db0cb", "#34475f"
-ACCENT, SOFT, RED, AMBER, BLUE = "#58dfb9", "#143b36", "#ff7d88", "#f9c373", "#83adff"
+# Refined split-tone interface: quiet light workspace, ink sidebar.
+BG, SIDE, PANEL, CARD = "#f3f5f9", "#172033", "#ffffff", "#edf0f6"
+TEXT, MUTED, LINE = "#172335", "#57677e", "#dce3ee"
+ACCENT, SOFT, RED, AMBER, BLUE = "#4057d9", "#edf0ff", "#b52e47", "#925600", "#5368e6"
+GREEN, GREEN_SOFT, AMBER_SOFT, RED_SOFT = "#08744e", "#ecf8f3", "#fff5e6", "#ffedf0"
+SIDE_TEXT, SIDE_MUTED, SIDE_CARD, SIDE_ACTIVE, SIDE_ACCENT = "#f5f7ff", "#aab7ce", "#233048", "#303d60", "#aebcff"
+ROW_BG = {"waiting": PANEL, "up": PANEL, "suspect": AMBER_SOFT, "down": RED_SOFT, "error": AMBER_SOFT}
 FONT = "Segoe UI"
 STATUS = {"waiting": "Esperando", "up": "En línea", "suspect": "Intermitencia", "down": "Sin respuesta", "error": "Error de prueba"}
-STATUS_COLOR = {"waiting": MUTED, "up": ACCENT, "suspect": AMBER, "down": RED, "error": AMBER}
+STATUS_COLOR = {"waiting": MUTED, "up": GREEN, "suspect": AMBER, "down": RED, "error": AMBER}
 
 
 def latency(value):
@@ -37,6 +42,11 @@ class App(tk.Tk):
         self.geometry("1210x770")
         self.minsize(980, 660)
         self.configure(bg=BG)
+        try:
+            base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+            self.iconbitmap(str(base / "assets" / "audred.ico"))
+        except (tk.TclError, OSError):
+            pass
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.test_mode = test_mode
         custom, interval, sound = ([], 5, False) if test_mode else core.load_config()
@@ -72,14 +82,14 @@ class App(tk.Tk):
         style = ttk.Style(self)
         style.theme_use("clam")
         style.configure(".", font=(FONT, 10), background=BG, foreground=TEXT)
-        style.configure("Treeview", fieldbackground=PANEL, background=PANEL, foreground=TEXT, borderwidth=0, rowheight=31)
-        style.configure("Treeview.Heading", background=CARD, foreground=MUTED, borderwidth=0, font=(FONT, 9, "bold"), padding=7)
-        style.map("Treeview", background=[("selected", "#2c4b63")], foreground=[("selected", TEXT)])
-        style.configure("TCombobox", fieldbackground=CARD, background=CARD, foreground=TEXT, padding=6, arrowcolor=ACCENT)
-        style.map("TCombobox", fieldbackground=[("readonly", CARD)], foreground=[("readonly", TEXT)])
-        style.configure("Vertical.TScrollbar", background=CARD, troughcolor=PANEL, borderwidth=0, arrowsize=12)
+        style.configure("Treeview", fieldbackground=PANEL, background=PANEL, foreground=TEXT, borderwidth=0, rowheight=34, relief="flat")
+        style.configure("Treeview.Heading", background=CARD, foreground=MUTED, borderwidth=0, font=(FONT, 9, "bold"), padding=(9, 8))
+        style.map("Treeview", background=[("selected", "#dee5ff")], foreground=[("selected", "#243b93")])
+        style.configure("TCombobox", fieldbackground=PANEL, background=CARD, foreground=TEXT, padding=6, arrowcolor=ACCENT, bordercolor=LINE, lightcolor=LINE, darkcolor=LINE)
+        style.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", TEXT)])
+        style.configure("Vertical.TScrollbar", background="#c8d2e3", troughcolor=PANEL, bordercolor=PANEL, lightcolor=PANEL, darkcolor=PANEL, borderwidth=0, arrowsize=12)
         style.configure("Pulse.Horizontal.TProgressbar", troughcolor=CARD, background=ACCENT, borderwidth=0, thickness=7)
-        self.option_add("*TCombobox*Listbox.background", CARD)
+        self.option_add("*TCombobox*Listbox.background", PANEL)
         self.option_add("*TCombobox*Listbox.foreground", TEXT)
 
     def label(self, parent, text, size=10, bold=False, color=TEXT, **kwargs):
@@ -88,9 +98,9 @@ class App(tk.Tk):
 
     def button(self, parent, text, action, primary=False):
         return tk.Button(parent, text=text, command=action, bg=ACCENT if primary else CARD,
-                         fg="#092a23" if primary else TEXT, activebackground="#89efd3" if primary else "#304963",
-                         activeforeground="#092a23" if primary else TEXT, disabledforeground="#748ba4",
-                         bd=0, relief="flat", font=(FONT, 10, "bold"), padx=13, pady=8, cursor="hand2")
+                         fg="#ffffff" if primary else TEXT, activebackground="#3044b2" if primary else "#dfe5ef",
+                         activeforeground="#ffffff" if primary else TEXT, disabledforeground="#8d97aa",
+                         bd=0, highlightthickness=0, relief="flat", font=(FONT, 10, "bold"), padx=14, pady=9, cursor="hand2")
 
     def panel(self, parent, **kwargs):
         return tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=LINE, **kwargs)
@@ -107,66 +117,82 @@ class App(tk.Tk):
         tree.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
         for state, color in STATUS_COLOR.items():
-            tree.tag_configure(state, foreground=color)
+            tree.tag_configure(state, foreground=color, background=ROW_BG[state])
         return tree
 
     def build(self):
-        sidebar = tk.Frame(self, bg=SIDE, width=222)
+        sidebar = tk.Frame(self, bg=SIDE, width=228)
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
         brand = tk.Frame(sidebar, bg=SIDE)
-        brand.pack(fill="x", padx=20, pady=(26, 30))
-        logo = tk.Canvas(brand, width=51, height=40, bg=SIDE, highlightthickness=0)
-        logo.create_line(4, 22, 13, 22, 18, 8, 25, 32, 31, 16, 37, 22, 48, 22, fill=ACCENT, width=3, smooth=False)
-        logo.pack(anchor="w")
-        self.label(brand, "AudREd", 24, True).pack(anchor="w")
-        self.label(brand, "NETWORK PULSE DESK", 9, True, MUTED).pack(anchor="w", pady=(2, 0))
-        self.label(sidebar, "DIAGNÓSTICO", 9, True, MUTED).pack(anchor="w", padx=20, pady=(0, 10))
+        brand.pack(fill="x", padx=20, pady=(25, 28))
+        logo = tk.Canvas(brand, width=54, height=54, bg=SIDE, highlightthickness=0)
+        logo.create_rectangle(13, 2, 41, 52, fill=ACCENT, outline="")
+        logo.create_rectangle(2, 13, 52, 41, fill=ACCENT, outline="")
+        for x, y in ((2, 2), (29, 2), (2, 29), (29, 29)):
+            logo.create_oval(x, y, x+23, y+23, fill=ACCENT, outline="")
+        logo.create_line(10, 29, 18, 29, 23, 15, 30, 39, 36, 23, 41, 29, 45, 29, fill="#ffffff", width=3, capstyle="round", joinstyle="round")
+        logo.pack(anchor="w", pady=(0, 9))
+        self.label(brand, "AudREd", 25, True, SIDE_TEXT).pack(anchor="w")
+        self.label(brand, "NETWORK PULSE  /  DESK", 8, True, SIDE_MUTED).pack(anchor="w", pady=(3, 0))
+        tk.Frame(sidebar, bg="#33415a", height=1).pack(fill="x", padx=20, pady=(0, 16))
+        self.label(sidebar, "ESPACIO DE TRABAJO", 8, True, SIDE_MUTED).pack(anchor="w", padx=20, pady=(0, 8))
         self.nav = {}
         for key, name in [("monitor", "01   Monitor en vivo"), ("devices", "02   Dispositivos LAN"), ("alerts", "03   Alertas y eventos")]:
             b = tk.Button(sidebar, text=name, anchor="w", command=lambda key=key: self.show_tab(key),
-                          fg=MUTED, bg=SIDE, activebackground=CARD, activeforeground=TEXT, relief="flat",
-                          bd=0, padx=15, pady=15, font=(FONT, 11, "bold"), cursor="hand2")
-            b.pack(fill="x", padx=10, pady=3)
+                          fg=SIDE_MUTED, bg=SIDE, activebackground=SIDE_ACTIVE, activeforeground=SIDE_TEXT, relief="flat",
+                          bd=0, highlightthickness=0, padx=14, pady=13, font=(FONT, 10, "bold"), cursor="hand2")
+            b.pack(fill="x", padx=12, pady=3)
             self.nav[key] = b
         tk.Frame(sidebar, bg=SIDE).pack(fill="both", expand=True)
-        security = tk.Frame(sidebar, bg=SOFT, padx=12, pady=11)
-        security.pack(fill="x", padx=15, pady=13)
-        self.label(security, "●   MODO LOCAL", 10, True, ACCENT).pack(anchor="w")
-        self.label(security, "Sin cuentas. Sin telemetría.\nLos registros se quedan en tu PC.", 8, color="#bde8df",
-                   justify="left", wraplength=175).pack(anchor="w", pady=(4, 0))
-        self.label(sidebar, "DESARROLLADO POR", 8, True, MUTED).pack(anchor="w", padx=20)
-        self.label(sidebar, __author__, 18, True, ACCENT).pack(anchor="w", padx=20)
-        self.label(sidebar, f"Versión {__version__}", 9, color=MUTED).pack(anchor="w", padx=20, pady=(0, 21))
+        security = tk.Frame(sidebar, bg=SIDE_CARD, padx=13, pady=12)
+        security.pack(fill="x", padx=16, pady=15)
+        self.label(security, "●  PRIVACIDAD LOCAL", 9, True, "#9ce1c3").pack(anchor="w")
+        self.label(security, "Sin cuentas ni telemetría.\nTus registros se quedan en tu PC.", 8, color=SIDE_MUTED,
+                   justify="left", wraplength=175).pack(anchor="w", pady=(5, 0))
+        self.label(sidebar, "DESARROLLADO POR", 8, True, SIDE_MUTED).pack(anchor="w", padx=20)
+        self.label(sidebar, __author__, 18, True, SIDE_TEXT).pack(anchor="w", padx=20)
+        self.label(sidebar, f"Versión {__version__}", 9, color=SIDE_MUTED).pack(anchor="w", padx=20, pady=(0, 22))
 
-        main = tk.Frame(self, bg=BG, padx=22, pady=17)
+        main = tk.Frame(self, bg=BG, padx=23, pady=16)
         main.pack(side="left", fill="both", expand=True)
         header = tk.Frame(main, bg=BG)
         header.pack(fill="x")
         left = tk.Frame(header, bg=BG)
         left.pack(side="left", fill="x", expand=True)
-        self.label(left, "CENTRO DE CONTROL   /   RED LOCAL", 9, True, ACCENT).pack(anchor="w")
-        self.heading = self.label(left, "Monitor en vivo", 24, True)
-        self.heading.pack(anchor="w")
-        self.network_text = self.label(left, "Buscando configuración de red…", 9, color=MUTED, wraplength=620, justify="left")
-        self.network_text.pack(anchor="w", pady=(4, 0))
+        self.label(left, "AUDRED  /  DIAGNÓSTICO DE RED", 9, True, ACCENT).pack(anchor="w")
+        self.heading = self.label(left, "Monitor en vivo", 25, True)
+        self.heading.pack(anchor="w", pady=(2, 0))
         self.detect_btn = self.button(header, "Detectar red", self.detect_network)
         self.detect_btn.pack(side="right", padx=(8, 0))
         self.monitor_btn = self.button(header, "▶ Iniciar", self.toggle_run, True)
         self.monitor_btn.pack(side="right")
 
+        # Separate connection information from the workspace title, so it has
+        # the full width available even with smaller displays.
+        connection = self.panel(main, padx=12, pady=7)
+        connection.pack(fill="x", pady=(10, 0))
+        self.label(connection, "RED ACTUAL", 8, True, ACCENT).pack(side="left", padx=(0, 12))
+        self.network_text = self.label(connection, "Buscando configuración de red…", 9, color=MUTED, wraplength=720, justify="left")
+        self.network_text.pack(side="left", fill="x", expand=True)
+        connection.bind("<Configure>", lambda event: self.network_text.config(wraplength=max(220, event.width-115)))
+
         metric_row = tk.Frame(main, bg=BG)
-        metric_row.pack(fill="x", pady=(15, 12))
+        metric_row.pack(fill="x", pady=(12, 11))
         self.metrics = {}
-        for i, (key, title) in enumerate([("router", "ROUTER"), ("internet", "INTERNET (PING)"), ("dns", "DNS REAL"), ("critical", "CRÍTICOS SIN RESP.")]):
+        for i, (key, title, mark) in enumerate([("router", "ROUTER", "01"), ("internet", "INTERNET (PING)", "02"), ("dns", "DNS REAL", "03"), ("critical", "CRÍTICOS SIN RESP.", "04")]):
             metric_row.grid_columnconfigure(i, weight=1, uniform="metric")
-            box = self.panel(metric_row, padx=12, pady=10)
-            box.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 5, 0))
-            self.label(box, title, 8, True, MUTED).pack(anchor="w")
-            value = self.label(box, "—", 20, True, ACCENT)
-            value.pack(anchor="w", pady=(4, 0))
+            box = self.panel(metric_row, padx=11, pady=10)
+            box.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 7, 0))
+            card_head = tk.Frame(box, bg=PANEL)
+            card_head.pack(fill="x")
+            self.label(card_head, title, 8, True, MUTED).pack(side="left")
+            badge = tk.Label(card_head, text=mark, font=(FONT, 8, "bold"), fg=ACCENT, bg=SOFT, padx=4, pady=2)
+            badge.pack(side="right")
+            value = self.label(box, "—", 19, True, TEXT)
+            value.pack(anchor="w", pady=(5, 0))
             small = self.label(box, "Esperando", 8, color=MUTED)
-            small.pack(anchor="w")
+            small.pack(anchor="w", pady=(2, 0))
             self.metrics[key] = (value, small)
 
         self.surface = tk.Frame(main, bg=BG)
@@ -179,14 +205,15 @@ class App(tk.Tk):
         self.build_alerts(self.views["alerts"])
         self.footer = self.label(main, "Listo. El descubrimiento LAN se realiza bajo pedido.", 9, color=MUTED, wraplength=850)
         self.footer.pack(fill="x", pady=(9, 0))
+        self.footer.configure(bg=BG)
 
     def build_monitor(self, parent):
         top = self.panel(parent, padx=12, pady=10)
         top.pack(fill="both", expand=True, pady=(0, 10))
         toolbar = tk.Frame(top, bg=PANEL)
         toolbar.pack(fill="x", pady=(0, 8))
-        self.label(toolbar, "OBJETIVOS MONITORIZADOS", 10, True).pack(side="left")
-        self.button(toolbar, "+ Equipo", self.add_target).pack(side="right", padx=(5, 0))
+        self.label(toolbar, "Equipos monitorizados", 12, True).pack(side="left")
+        self.button(toolbar, "+ Equipo", self.add_target, True).pack(side="right", padx=(5, 0))
         self.button(toolbar, "Quitar", self.remove_target).pack(side="right", padx=(5, 0))
         self.label(toolbar, "Intervalo (s)", 9, color=MUTED).pack(side="right", padx=(5, 5))
         combo = ttk.Combobox(toolbar, state="readonly", textvariable=self.interval, values=["2","3","5","10","15","30","60"], width=4)
@@ -201,11 +228,11 @@ class App(tk.Tk):
         chartbox.pack(fill="x")
         row = tk.Frame(chartbox, bg=PANEL)
         row.pack(fill="x")
-        self.chart_title = self.label(row, "LATENCIA POR MUESTRA", 10, True)
+        self.chart_title = self.label(row, "Latencia por muestra", 11, True)
         self.chart_title.pack(side="left")
         self.chart_summary = self.label(row, "—", 9, color=MUTED)
         self.chart_summary.pack(side="right")
-        self.chart = tk.Canvas(chartbox, bg=PANEL, height=155, highlightthickness=0)
+        self.chart = tk.Canvas(chartbox, bg=PANEL, height=153, highlightthickness=0)
         self.chart.pack(fill="x", expand=True, pady=(5, 1))
         self.chart.bind("<Configure>", lambda _: self.draw_chart())
 
@@ -214,7 +241,7 @@ class App(tk.Tk):
         card.pack(fill="both", expand=True)
         row = tk.Frame(card, bg=PANEL)
         row.pack(fill="x")
-        self.label(row, "INVENTARIO DE LA SUBRED", 11, True).pack(side="left")
+        self.label(row, "Inventario de la subred", 12, True).pack(side="left")
         self.scan_btn = self.button(row, "Explorar LAN", self.start_scan, True)
         self.scan_btn.pack(side="right")
         self.scan_stop = self.button(row, "Cancelar", self.cancel_scan)
@@ -237,10 +264,10 @@ class App(tk.Tk):
         card.pack(fill="both", expand=True)
         row = tk.Frame(card, bg=PANEL)
         row.pack(fill="x", pady=(0, 10))
-        self.label(row, "REGISTRO DE CONECTIVIDAD", 11, True).pack(side="left")
-        self.button(row, "Exportar CSV", self.export_log).pack(side="right")
+        self.label(row, "Registro de conectividad", 12, True).pack(side="left")
+        self.button(row, "Exportar CSV", self.export_log, True).pack(side="right")
         sound = tk.Checkbutton(row, text="Aviso sonoro", variable=self.sound, command=self.save_settings, bg=PANEL, fg=TEXT,
-                               activebackground=PANEL, activeforeground=ACCENT, selectcolor=SIDE, font=(FONT, 10))
+                               activebackground=PANEL, activeforeground=ACCENT, selectcolor=SOFT, font=(FONT, 10))
         sound.pack(side="right", padx=12)
         self.event_tree = self.tree(card, [("time","Hora",80,False),("name","Equipo",155,True),("kind","Evento",120,False),
                                            ("message","Detalle",320,True)], height=10)
@@ -255,7 +282,7 @@ class App(tk.Tk):
             else:
                 view.pack_forget()
         for name, button in self.nav.items():
-            button.config(bg=SOFT if name == key else SIDE, fg=ACCENT if name == key else MUTED)
+            button.config(bg=SIDE_ACTIVE if name == key else SIDE, fg=SIDE_TEXT if name == key else SIDE_MUTED)
         self.heading.config(text={"monitor":"Monitor en vivo", "devices":"Dispositivos LAN", "alerts":"Alertas y eventos"}[key])
         if key == "monitor":
             self.after_idle(self.draw_chart)
@@ -417,15 +444,15 @@ class App(tk.Tk):
             self.metric("internet", "—", "Sin medición", MUTED)
         else:
             up = sum(t.state == "up" for t in net)
-            self.metric("internet", "Responde" if up == len(net) else "Parcial" if up else "Sin ICMP", f"{up}/{len(net)} destinos responden", ACCENT if up == len(net) else AMBER)
+            self.metric("internet", "Responde" if up == len(net) else "Parcial" if up else "Sin ICMP", f"{up}/{len(net)} destinos responden", GREEN if up == len(net) else AMBER)
         if self.last_dns:
             server, sample = self.last_dns
-            self.metric("dns", latency(sample.latency) if sample.state == "ok" else "Sin resolver", server + ("" if self.info.dns else " · alternativo"), ACCENT if sample.state == "ok" else AMBER)
+            self.metric("dns", latency(sample.latency) if sample.state == "ok" else "Sin resolver", server + ("" if self.info.dns else " · alternativo"), GREEN if sample.state == "ok" else AMBER)
         else:
             self.metric("dns", "—", "Consulta example.com", MUTED)
         down = sum(t.critical and self.tracks[t.key].state == "down" for t in self.targets)
         critical = sum(t.critical for t in self.targets)
-        self.metric("critical", str(down), f"{critical} equipo(s) críticos", RED if down else ACCENT)
+        self.metric("critical", str(down), f"{critical} equipo(s) críticos", RED if down else GREEN)
 
     def draw_chart(self):
         canvas = self.chart
@@ -434,7 +461,7 @@ class App(tk.Tk):
         left, top, right, bottom = 47, 10, width-12, height-26
         track = self.tracks.get(self.selected_target)
         target = next((t for t in self.targets if t.key == self.selected_target), None)
-        self.chart_title.config(text=("LATENCIA · " + target.name) if target else "LATENCIA POR MUESTRA")
+        self.chart_title.config(text=("Latencia · " + target.name) if target else "Latencia por muestra")
         if track is None or not track.history:
             self.chart_summary.config(text="Aún sin muestras")
             canvas.create_text(width/2,height/2,text="Esperando mediciones…", fill=MUTED, font=(FONT,11))
@@ -444,7 +471,7 @@ class App(tk.Tk):
         max_y = max(10.0, max(values, default=10.0) * 1.15)
         for fraction in (0,.25,.5,.75,1):
             y = bottom-(bottom-top)*fraction
-            canvas.create_line(left,y,right,y,fill=LINE)
+            canvas.create_line(left,y,right,y,fill=LINE,dash=(3, 4))
             canvas.create_text(left-5,y,text=f"{max_y*fraction:.0f}",fill=MUTED,anchor="e",font=(FONT,8))
         prev = None
         for index, sample in enumerate(items):
@@ -452,8 +479,8 @@ class App(tk.Tk):
             if sample.state == "ok" and sample.latency is not None:
                 y = bottom-(bottom-top)*sample.latency/max_y
                 if prev:
-                    canvas.create_line(prev[0],prev[1],x,y,fill=ACCENT,width=2)
-                canvas.create_oval(x-2.5,y-2.5,x+2.5,y+2.5,fill=ACCENT,outline="")
+                    canvas.create_line(prev[0],prev[1],x,y,fill=BLUE,width=2.5,capstyle="round")
+                canvas.create_oval(x-2.5,y-2.5,x+2.5,y+2.5,fill=BLUE,outline="")
                 prev = (x,y)
             else:
                 canvas.create_line(x,bottom-8,x,bottom,fill=RED if sample.state=="timeout" else AMBER,width=2)
@@ -488,7 +515,7 @@ class App(tk.Tk):
         self.label(box,"IPv4 o nombre del equipo",9,color=MUTED).pack(anchor="w",pady=(12,4))
         entry(addr).pack(fill="x",ipady=7)
         tk.Checkbutton(box,text="Equipo crítico (aviso ante dos fallos consecutivos)",variable=critical,bg=PANEL,fg=TEXT,
-                       selectcolor=SIDE,activebackground=PANEL,activeforeground=ACCENT,font=(FONT,9)).pack(anchor="w",pady=12)
+                       selectcolor=SOFT,activebackground=PANEL,activeforeground=ACCENT,font=(FONT,9)).pack(anchor="w",pady=12)
         error = self.label(box,"",9,color=RED,wraplength=320,justify="left")
         error.pack(fill="x")
         def save():

@@ -1,7 +1,7 @@
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 0, 0),
-    prodvers=(1, 0, 0, 0),
+    filevers=(1, 0, 1, 0),
+    prodvers=(1, 0, 1, 0),
     mask=0x3f, flags=0x0, OS=0x40004,
     fileType=0x1, subtype=0x0, date=(0, 0)
   ),
@@ -9,12 +9,12 @@ VSVersionInfo(
     StringFileInfo([StringTable('040904B0', [
       StringStruct('CompanyName', 'Nah086'),
       StringStruct('FileDescription', 'AudREd - Network Pulse Desk'),
-      StringStruct('FileVersion', '1.0.0.0'),
+      StringStruct('FileVersion', '1.0.1.0'),
       StringStruct('InternalName', 'AudREd'),
       StringStruct('LegalCopyright', 'Copyright (c) 2026 Nah086'),
       StringStruct('OriginalFilename', 'AudREd.exe'),
       StringStruct('ProductName', 'AudREd'),
-      StringStruct('ProductVersion', '1.0.0')
+      StringStruct('ProductVersion', '1.0.1')
     ])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]

@@ -6,6 +6,7 @@ on:
     paths:
       - '**.py'
       - packaging/**
+      - assets/**
       - .github/workflows/build-windows.yml
   workflow_dispatch:
 
@@ -54,8 +55,8 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         shell: bash
         run: |
-          if gh release view v1.0.0 >/dev/null 2>&1; then
-            echo "v1.0.0 already exists. Preserving published files."
+          if gh release view v1.0.1 >/dev/null 2>&1; then
+            echo "v1.0.1 already exists. Preserving published files."
           else
-            gh release create v1.0.0 package/AudREd.exe package/AudREd-Windows-x64.zip package/SHA256SUMS.txt --target "$HEAD_SHA" --title "AudREd 1.0.0 - Network Pulse Desk" --notes "Monitor ICMP, DNS resolution, local device discovery, and critical device alerts. Portable Windows x64, no Python installation required. Author: Nah086. Unsigned executable; verify SHA-256. Automated Windows smoke test uses loopback only."
+            gh release create v1.0.1 package/AudREd.exe package/AudREd-Windows-x64.zip package/SHA256SUMS.txt --target "$HEAD_SHA" --title "AudREd 1.0.1 - Network Pulse Desk" --notes "Visual refresh: elegant light workspace, graphite navigation, indigo accents, improved status colors and custom application icon. Networking logic and features unchanged. Monitor ICMP, DNS resolution, local device discovery, and critical device alerts. Portable Windows x64, no Python installation required. Author: Nah086. Unsigned executable; verify SHA-256. Automated Windows smoke test uses loopback only."
           fi

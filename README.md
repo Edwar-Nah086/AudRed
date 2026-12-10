@@ -14,6 +14,10 @@ La versión para Windows x64 se publica en **Releases** tras superar sus pruebas
 
 El ejecutable no tiene todavía firma digital de editor. La identidad Nah086 sí figura en la interfaz y los metadatos de Windows; puedes verificar el archivo mediante el SHA-256 de la publicación.
 
+## Novedades 1.0.1
+
+Interfaz renovada: espacio de trabajo claro, barra lateral grafito, acentos índigo, tarjetas de métricas y nuevo icono. Se conserva el motor de diagnóstico y todas las funciones de la versión anterior.
+
 ## Funciones
 
 ### Monitor en vivo
@@ -65,4 +69,4 @@ La compilación de Windows se realiza con PyInstaller usando `packaging/build-wi
 
 ## Autor
 
-**Nah086** — AudREd 1.0.0.
+**Nah086** — AudREd 1.0.1.
